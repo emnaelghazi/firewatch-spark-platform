@@ -1,0 +1,84 @@
+# FireWatch additions on top of the Lab 4 file.
+x-spark: &spark
+  image: quay.io/jupyter/pyspark-notebook:spark-3.5.3
+  networks: [hadoop-net]
+  environment: &sparkenv
+    HADOOP_USER_NAME: root
+    SPARK_DAEMON_MEMORY: 256m
+    TZ: UTC
+  volumes: ["./data:/data", "./jobs:/jobs:ro"]
+
+x-worker: &worker
+  <<: *spark
+  environment:
+    <<: *sparkenv
+    SPARK_WORKER_DIR: /tmp/spark-work
+  command:
+    - "bash"
+    - "-c"
+    - "mkdir -p /tmp/spark-work && exec /usr/local/spark/bin/spark-class org.apache.spark.deploy.worker.Worker --cores 2 --memory 1g spark://spark-master:7077"
+  depends_on:
+    spark-master: {condition: service_healthy}
+  mem_limit: 1792m
+  cpus: 2
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8081')"]
+    interval: 15s
+    timeout: 10s
+    retries: 10
+
+services:
+  namenode:
+    environment:
+      # a stopped DataNode is declared dead after about 60 s (default: 10.5 min), for the resilience demo
+      - HDFS_CONF_dfs_namenode_heartbeat_recheck___interval=15000
+    volumes: ["./data:/data:ro", "./mapreduce:/mapreduce:ro"]
+
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: ["/usr/local/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
+    ports: ["127.0.0.1:8081:8080"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080')"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  spark-worker-1: *worker
+  spark-worker-2: *worker
+
+  spark-driver:
+    <<: *spark
+    hostname: spark-driver
+    user: root
+    command: ["sleep", "infinity"]
+    working_dir: /jobs
+    mem_limit: 2g
+    healthcheck: {disable: true}
+
+  dashboard:
+    build: ./dashboard
+    image: firewatch-dashboard:1.0
+    networks: [hadoop-net]
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      FW_NAMENODE: http://namenode:9870
+      FW_HDFS_USER: fwdash
+      FW_SESSION_SECRET: ${FW_SESSION_SECRET:?run scripts/init_env.sh first}
+      FW_PWD_GOVERNANCE: ${FW_PWD_GOVERNANCE:?run scripts/init_env.sh first}
+      FW_PWD_ANALYST_JEN: ${FW_PWD_ANALYST_JEN:?run scripts/init_env.sh first}
+      FW_PWD_ANALYST_SIL: ${FW_PWD_ANALYST_SIL:?run scripts/init_env.sh first}
+    volumes: ["dashboard-audit:/audit", "./data/ops:/ops:ro"]
+    depends_on:
+      namenode: {condition: service_healthy}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8501/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dashboard-audit:

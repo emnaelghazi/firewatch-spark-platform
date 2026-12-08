@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FireWatch</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<section id="login" hidden>
+  <form id="loginForm">
+    <h1>FireWatch</h1>
+    <p>Forest fire detections and burned areas</p>
+    <label>User<input id="u" autocomplete="username" required></label>
+    <label>Password<input id="p" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+    <div id="loginError" class="err"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div class="brand"><span class="mark"></span>FireWatch</div>
+    <nav>
+      <button data-page="analytics" class="on">Analytics</button>
+      <button data-page="governance" id="govTab">Governance</button>
+    </nav>
+    <div class="who"><span id="who"></span><button id="logout">Sign out</button></div>
+  </header>
+  <div id="error" class="err banner" hidden></div>
+
+  <main id="analytics">
+    <div class="filters">
+      <select id="f_year"></select><select id="f_month"></select><select id="f_cause"></select>
+      <select id="f_source"></select><select id="f_vegetation"></select>
+      <div id="crumbs"></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <article class="w8"><h2>Fire events per month <em>events</em></h2><div id="c_events" class="chart"></div></article>
+      <article class="w4"><h2>Detection source <em>share of events</em></h2><div id="c_donut" class="chart"></div></article>
+      <article class="w8"><h2>Burned area per month <em>hectares</em></h2><div id="c_area" class="chart short"></div></article>
+      <article class="w4"><h2>Intervention delay <em>events per 10-minute bin</em></h2><div id="c_hist" class="chart short"></div>
+        <small>Filters: year, cause, source, location.</small></article>
+      <article class="w7"><h2><span id="mapTitle">Fire density, protected 0.05 degree grid</span> <em>events per cell</em></h2><div id="c_map" class="chart tall"></div>
+        <small>Filters: year, location. Cells under 5 events in a year are not published.</small></article>
+      <article class="w5"><h2><span id="hTitle">Burned area</span> <em id="hHint">hectares; click a bar to drill down</em></h2><div id="c_hier" class="chart tall"></div>
+        <small id="hNote"></small></article>
+      <article class="w7"><h2>Season and hour of detection <em>events</em></h2><div id="c_heat" class="chart tall"></div>
+        <small>Filters: year, month, location.</small></article>
+      <article class="w5"><h2>Burned area by vegetation and cause <em>hectares</em></h2><div id="c_veg" class="chart tall"></div></article>
+      <article class="w12"><h2>Q19: longest mean intervention delay <em>sum of delays / number of events, all years</em></h2>
+        <div id="q19"></div></article>
+      <article class="w12"><h2>Lineage <em>gold table, Spark job, run</em></h2><div id="lineage"></div></article>
+    </div>
+  </main>
+
+  <main id="governance" hidden>
+    <div class="kpis" id="gkpis"></div>
+    <div class="grid">
+      <article class="w6"><h2>Rejected lines by rule <em>lines</em></h2><div id="c_rules" class="chart tall"></div></article>
+      <article class="w6"><h2>Quality gate on the curated fact <em>violations</em></h2><div id="checks"></div></article>
+      <article class="w6"><h2>Lake zones <em>MB before replication</em></h2><div id="c_zones" class="chart"></div></article>
+      <article class="w6"><h2>Spark job runs <em>seconds</em></h2><div id="runs"></div></article>
+      <article class="w6"><h2>Container resources <em>docker stats snapshot</em></h2><div id="stats"></div></article>
+      <article class="w6"><h2>Monthly cloud cost at 10 times the data <em>EUR, illustrative prices</em></h2><div id="cost"></div></article>
+      <article class="w6"><h2>Spark and MapReduce reconciliation <em>per district</em></h2><div id="mr" class="scroll"></div></article>
+      <article class="w6"><h2>Cost allocation by district <em>share of events</em></h2><div id="charge" class="scroll"></div></article>
+      <article class="w6"><h2>Access log <em>latest first, UTC</em></h2><div id="access" class="scroll"></div></article>
+      <article class="w6"><h2>Accounts and row scope</h2><div id="accounts"></div></article>
+    </div>
+  </main>
+</div>
+<script src="/static/echarts.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

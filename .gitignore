@@ -1,0 +1,41 @@
+# secrets
+.env
+*.pem
+*.key
+
+# generated data and outputs
+data/
+backups/
+*.parquet
+*.csv
+*.jsonl
+*.log
+*.out
+spark-warehouse/
+metastore_db/
+derby.log
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# editor / OS
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# docker local override
+docker-compose.override.yml
+
+# build artifacts
+*.jar
+*.class
+target/
+dist/
+build/

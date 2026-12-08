@@ -1,0 +1,79 @@
+# Reference version of the Lab 4 cluster (five containers).
+name: firewatch
+x-hadoop: &hadoop
+  env_file: [hadoop.env]
+  networks: [hadoop-net]
+  restart: unless-stopped
+
+services:
+  namenode:
+    <<: *hadoop
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    hostname: namenode
+    environment: [CLUSTER_NAME=firewatch]
+    ports: ["127.0.0.1:9870:9870"]
+    volumes: [namenode-data:/hadoop/dfs/name]
+    healthcheck: &nnhc
+      test: ["CMD", "curl", "-fs", "http://localhost:9870/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  datanode1:
+    <<: *hadoop
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    environment: [SERVICE_PRECONDITION=namenode:9870]
+    volumes: [datanode1-data:/hadoop/dfs/data]
+    healthcheck: &dnhc
+      test: ["CMD", "curl", "-fs", "http://localhost:9864/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  datanode2:
+    <<: *hadoop
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    environment: [SERVICE_PRECONDITION=namenode:9870]
+    volumes: [datanode2-data:/hadoop/dfs/data]
+    healthcheck: *dnhc
+  resourcemanager:
+    <<: *hadoop
+    image: bde2020/hadoop-resourcemanager:2.0.0-hadoop3.2.1-java8
+    hostname: resourcemanager
+    environment: ["SERVICE_PRECONDITION=namenode:9870 datanode1:9864 datanode2:9864"]
+    ports: ["127.0.0.1:8088:8088"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8088/ws/v1/cluster/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+  nodemanager:
+    <<: *hadoop
+    image: bde2020/hadoop-nodemanager:2.0.0-hadoop3.2.1-java8
+    environment: ["SERVICE_PRECONDITION=namenode:9870 resourcemanager:8088"]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8042/node"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  # ---- FIXED spark-driver ----
+  spark-driver:
+    image: bitnami/spark:3.5
+    container_name: fw-spark-driver
+    hostname: spark-driver
+    networks: [hadoop-net]              # FIX 1: was firewatch-net
+    environment:
+      - SPARK_MODE=client
+    volumes:
+      - app-code:/opt/app               # FIX 2: declared below
+    command: ["tail", "-f", "/dev/null"]
+    # FIX 3: depends_on spark-master removed (spark-master lives in the dashboard file)
+
+volumes:
+  namenode-data:
+  datanode1-data:
+  datanode2-data:
+  app-code:                             # FIX 2: added
+
+networks:
+  hadoop-net:
+    name: hadoop-net
